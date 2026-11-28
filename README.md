@@ -28,11 +28,13 @@ API 默认绑定 `127.0.0.1:19434`，PostgreSQL 16 绑定 `127.0.0.1:17934`。�
 | `POST /api/auth/login` | JSON `email`、`password`，返回 `access_token`。后续鉴权请求使用 `Authorization: Bearer <token>` |
 | `GET /api/spec` | CSV 列顺序、运行参数默认值与范围 |
 | `GET /api/datasets` | 台账列表及记录数、校验和 |
-| `POST /api/datasets` | JSON `name` 和 `csv`，其中 `csv` 是完整 UTF-8 CSV 内容 |
+| `POST /api/datasets` | JSON `name` 和 `csv`，其中 `csv` 是完整 UTF-8 CSV 内容；返回 `excluded_scenes` 列出因撤回被过滤的场次 |
 | `POST /api/runs` | JSON `dataset_id`、`label`、`settings`，返回 `202` 和运行 ID。`settings: {}` 采用默认参数 |
 | `GET /api/runs/{id}` | 查询 worker 状态及结果。完成后返回 `result.summary`、`metrics`、`tables`、`warnings` |
 | `POST /api/runs/{id}/review` | 负责人在计算完成后提交 `decision` 和 `note`，通过取值 `approved` |
 | `GET /api/runs/{id}/export/{key}` | 下载对应的 UTF-8 CSV，需运行已获批准 |
+| `POST /api/withdrawals` | 负责人提交 `scene_id` 和 `note`，撤回外借场次授权，返回被清理台账、失效运行和重训运行 ID |
+| `GET /api/withdrawals` | 已撤回场次列表 |
 
 | 可导出表 `key` | 内容 |
 |---|---|
@@ -43,3 +45,12 @@ API 默认绑定 `127.0.0.1:19434`，PostgreSQL 16 绑定 `127.0.0.1:17934`。�
 | `model_profile` | 本次固定的提升参数、班次容量和训练常量分位 |
 
 `backend/src/domain/` 提供确定性的 Python 模型、校验和报告。路由位于 `backend/src/routes/`，工作流位于 `backend/src/services/`。JWT 用户角色、运行状态与审批决定由 `backend/src/constants/workflow.py` 定义，分别用于鉴权、worker 领取与轮询、结果可见性和导出。领域模型使用 Python 标准库。
+
+## 外借场次撤回授权
+
+负责人调用 `POST /api/withdrawals` 撤回一个外借场次后：
+
+- 所有台账快照立即删除该场的镜头行并重算校验和；之后再导入含该场的旧表会被过滤，无法恢复。
+- 使用该场的运行全部失效（`status: invalidated`），其留出评分、预测和落盘表格清除。若运行在撤回提交前已签发，保留一张只含待排镜头编号与承诺起止时间的 `shift_queue`，其余表不可下载。
+- 撤回后新排队并计算完成的运行不会自动恢复可用，计算完成时仍会标记失效，签发接口也会拒绝。
+- 系统以剩余历史样本自动排队一次重训。剩余历史少于 30 个镜头或 3 个场次时，重训运行会暂停交接工时单（`shift_suspended: true`）；历史为空时 P50/P90 也一并暂停。

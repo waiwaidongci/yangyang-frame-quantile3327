@@ -12,6 +12,7 @@ class RunStatus(StrEnum):
     RUNNING = 'running'
     COMPLETED = 'completed'
     FAILED = 'failed'
+    INVALIDATED = 'invalidated'
 
 
 class Decision(StrEnum):

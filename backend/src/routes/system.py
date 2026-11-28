@@ -23,6 +23,6 @@ def project_spec():
 
 @router.get('/audit')
 def events(session: Db, actor: Admin):
-    fields = ('id', 'actor_id', 'action', 'object_id', 'created_at')
+    fields = ('id', 'actor_id', 'action', 'object_id', 'subject', 'created_at')
     return [{key: getattr(event, key) for key in fields} for event in session.scalars(
         select(Audit).order_by(Audit.id.desc()).limit(50))]

@@ -87,3 +87,35 @@ def model_profile(settings: dict, baselines: dict[int, float]) -> dict:
     rows.extend({"parameter": f"baseline_p{q}", "description": f"历史常量 P{q}（分钟）", "value": value}
                 for q, value in baselines.items())
     return table("model_profile", "冻结模型与工位参数", {"parameter": "设置项", "description": "口径", "value": "取值"}, rows)
+
+
+GRANDFATHERED_LABELS = {
+    "id": FIELDS["id"],
+    "start_minute": "开班后开始分钟",
+    "finish_minute": "开班后完成分钟",
+}
+
+
+def grandfathered_shift_queue(queue: dict | None) -> dict:
+    """Reduce a signed handoff list to shot ids and the promised start and finish."""
+    rows = [] if queue is None else [
+        {key: row[key] for key in GRANDFATHERED_LABELS} for row in queue.get("rows", [])
+    ]
+    return table("shift_queue", "撤回后保留的已签发工时单", GRANDFATHERED_LABELS, rows)
+
+
+def invalidated_result(scene_id: str, queue: dict | None = None) -> dict:
+    """Result shape for a run retired by a withdrawal.
+
+    A run signed before the withdrawal keeps only the promised shift queue;
+    every other table, prediction and score is dropped.
+    """
+    tables = [grandfathered_shift_queue(queue)] if queue is not None else []
+    return {
+        "summary": f"场次 {scene_id} 撤回授权，使用该场的预测与评分已停用。",
+        "metrics": {},
+        "tables": tables,
+        "warnings": [f"场次 {scene_id} 的授权已撤回，本次运行结果不再用于新的交接。"],
+        "invalidated": True,
+    }
+

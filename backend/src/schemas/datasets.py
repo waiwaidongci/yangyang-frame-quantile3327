@@ -13,3 +13,4 @@ class DatasetInfo(BaseModel):
     name: str
     checksum: str
     count: int
+    excluded_scenes: list[str] = Field(default_factory=list)

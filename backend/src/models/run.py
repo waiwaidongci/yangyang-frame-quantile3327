@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.config.database import Base
@@ -16,3 +16,8 @@ class Run(Base):
     settings: Mapped[dict] = mapped_column(JSON)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text)
+    completed_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    invalidated_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    invalidated_scene: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    enforce_minimums: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    scenes: Mapped[list | None] = mapped_column(JSON, nullable=True)

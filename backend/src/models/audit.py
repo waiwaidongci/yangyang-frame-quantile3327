@@ -11,4 +11,5 @@ class Audit(Base):
     actor_id: Mapped[int | None] = mapped_column(ForeignKey('accounts.id'))
     action: Mapped[str] = mapped_column(String(48))
     object_id: Mapped[int] = mapped_column()
+    subject: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[str] = mapped_column(String(32))

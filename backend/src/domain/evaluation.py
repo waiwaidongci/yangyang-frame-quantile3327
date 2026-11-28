@@ -16,7 +16,7 @@ def holdout_comparison(predictions: list[dict], baselines: dict[int, float]) -> 
     scenes = defaultdict(list)
     for shot in predictions:
         scenes[shot["scene_id"]].append(shot)
-    groups = [(None, predictions), *sorted(scenes.items())]
+    groups = ([(None, predictions)] if predictions else []) + sorted(scenes.items())
     comparison = []
     for scene, shots in groups:
         actual = [shot["actual_minutes"] for shot in shots]
